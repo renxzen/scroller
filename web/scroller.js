@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const parsed = parseInt(currentIndexDisplay.value, 10);
       if (!Number.isNaN(parsed) && cards.length > 0) {
         const clamped = Math.min(Math.max(1, parsed), cards.length);
-        scrollToImage(clamped - 1);
+        scrollToImage(clamped - 1, true);
       } else {
         currentIndexDisplay.value = activeIndex + 1;
       }
@@ -271,9 +271,53 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Navigation
-  function scrollToImage(index) {
+  const imageFeed = document.getElementById("image-feed");
+  let stopJumpPin = null;
+
+  function pinCardWhileImagesLoad(index) {
+    if (stopJumpPin) {
+      stopJumpPin();
+    }
+    const card = cards[index];
+    if (!card || !imageFeed || typeof ResizeObserver === "undefined") {
+      return;
+    }
+
+    const cancelEvents = ["wheel", "touchmove", "pointerdown", "keydown"];
+    const cleanup = () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      cancelEvents.forEach((ev) => window.removeEventListener(ev, cleanup));
+      if (stopJumpPin === cleanup) {
+        stopJumpPin = null;
+      }
+    };
+
+    const observer = new ResizeObserver(() => {
+      card.scrollIntoView({ behavior: "instant", block: "start" });
+    });
+    observer.observe(imageFeed);
+
+    const timer = setTimeout(cleanup, 1500);
+    // Defer listener binding so the triggering Enter/Home/End keydown doesn't cancel immediately.
+    setTimeout(() => {
+      if (stopJumpPin !== cleanup) return;
+      cancelEvents.forEach((ev) =>
+        window.addEventListener(ev, cleanup, { passive: true, once: true }),
+      );
+    }, 0);
+    stopJumpPin = cleanup;
+  }
+
+  function scrollToImage(index, instant = false) {
     if (index >= 0 && index < cards.length) {
-      cards[index].scrollIntoView({ behavior: "smooth", block: "start" });
+      cards[index].scrollIntoView({
+        behavior: instant ? "instant" : "smooth",
+        block: "start",
+      });
+      if (instant) {
+        pinCardWhileImagesLoad(index);
+      }
       activeIndex = index;
       updateActiveState(index);
     }
@@ -377,10 +421,10 @@ document.addEventListener("DOMContentLoaded", () => {
       window.scrollBy(0, 60);
     } else if (e.key === "Home") {
       e.preventDefault();
-      scrollToImage(0);
+      scrollToImage(0, true);
     } else if (e.key === "End") {
       e.preventDefault();
-      scrollToImage(cards.length - 1);
+      scrollToImage(cards.length - 1, true);
     } else if (e.key === "n" || e.key === "N") {
       snapToggle.click();
     } else if (e.key === "t" || e.key === "T") {
