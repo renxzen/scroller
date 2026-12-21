@@ -48,10 +48,80 @@ document.addEventListener("DOMContentLoaded", () => {
     document.body.classList.remove("sticky-header-active");
   }
 
+  const header = document.querySelector("header");
+  const cards = document.querySelectorAll(".image-card");
+
+  function getViewportTop() {
+    if (document.body.classList.contains("sticky-header-active") && header) {
+      return header.getBoundingClientRect().bottom;
+    }
+    return 0;
+  }
+
+  function captureScrollAnchor() {
+    if (cards.length === 0) return null;
+    const viewportTop = getViewportTop();
+    let card = cards[cards.length - 1];
+    for (const c of cards) {
+      if (c.getBoundingClientRect().bottom > viewportTop) {
+        card = c;
+        break;
+      }
+    }
+
+    const img = card.querySelector("img");
+    if (img) {
+      const imgRect = img.getBoundingClientRect();
+      if (
+        imgRect.height > 0 &&
+        imgRect.top < viewportTop &&
+        imgRect.bottom > viewportTop
+      ) {
+        return {
+          mode: "ratio",
+          el: img,
+          ratio: (viewportTop - imgRect.top) / imgRect.height,
+          viewportTop,
+        };
+      }
+      if (imgRect.bottom <= viewportTop) {
+        return {
+          mode: "bottom",
+          el: card,
+          offset: card.getBoundingClientRect().bottom,
+        };
+      }
+    }
+
+    return {
+      mode: "top",
+      el: card,
+      offset: card.getBoundingClientRect().top,
+    };
+  }
+
+  function restoreScrollAnchor(anchor) {
+    if (!anchor) return;
+    const rect = anchor.el.getBoundingClientRect();
+    let delta = 0;
+    if (anchor.mode === "ratio") {
+      delta = rect.top + anchor.ratio * rect.height - anchor.viewportTop;
+    } else if (anchor.mode === "bottom") {
+      delta = rect.bottom - anchor.offset;
+    } else {
+      delta = rect.top - anchor.offset;
+    }
+    if (Math.abs(delta) > 0.5) {
+      window.scrollBy({ top: delta, behavior: "instant" });
+    }
+  }
+
   // Handle Width
   widthSlider.addEventListener("input", (e) => {
     const val = e.target.value;
+    const anchor = captureScrollAnchor();
     document.documentElement.style.setProperty("--img-max-width", val + "%");
+    restoreScrollAnchor(anchor);
     localStorage.setItem("scroller-width", val);
   });
 
@@ -120,8 +190,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   // Navigation
-  const cards = document.querySelectorAll(".image-card");
-
   function scrollToImage(index) {
     if (index >= 0 && index < cards.length) {
       cards[index].scrollIntoView({ behavior: "smooth", block: "start" });
