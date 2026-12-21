@@ -2,17 +2,16 @@ default:
     @just --list
 
 run *args:
-    cargo run -- {{args}}
+    ./scroller {{args}}
 
 build:
-    cargo build --release
+    cobc -x -O2 -free -Wall -o scroller src/scroller.cob
 
 test:
-    cargo test
+    make test
 
 check:
-    cargo fmt --check
-    cargo clippy --all-targets -- -D warnings
+    cobc -fsyntax-only -free -Wall src/scroller.cob
 
 install:
-    cargo install --path .
+    make install
