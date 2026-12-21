@@ -60,7 +60,7 @@ body {
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   overflow-y: scroll;
-  padding-top: 0;
+  padding-top: 64px;
   padding-bottom: 100px;
   transition: background-color 0.3s ease, color 0.3s ease;
 }
@@ -73,18 +73,6 @@ body {
 :focus-visible {
   outline: 2px solid var(--accent-color);
   outline-offset: 2px;
-}
-
-body.sticky-header-active {
-  padding-top: 64px;
-}
-
-body.sticky-header-active header {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
 }
 
 body.sticky-header-active .image-card {
@@ -106,6 +94,11 @@ body.sticky-header-active .image-card {
 
 /* Header */
 header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
   height: 64px;
   background: var(--glass-bg);
   backdrop-filter: blur(20px) saturate(1.4);
@@ -116,7 +109,12 @@ header {
   justify-content: space-between;
   gap: 1.5rem;
   padding: 0 1.75rem;
-  transition: background-color 0.3s ease, border-color 0.3s ease;
+  transform: translateY(0);
+  transition: transform 0.25s var(--ease), background-color 0.3s ease, border-color 0.3s ease;
+}
+
+body:not(.sticky-header-active) header.auto-hidden {
+  transform: translateY(-100%);
 }
 
 .header-left {
@@ -144,6 +142,39 @@ header {
   align-items: baseline;
   gap: 6px;
   color: var(--accent-text);
+}
+
+#current-index {
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  padding: 1px 6px;
+  width: 3.5ch;
+  min-width: 2.5rem;
+  text-align: center;
+  -moz-appearance: textfield;
+  appearance: textfield;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+#current-index::-webkit-outer-spin-button,
+#current-index::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+#current-index:hover {
+  border-color: var(--accent-color);
+}
+
+#current-index:focus {
+  outline: none;
+  border-color: var(--accent-color);
+  background: var(--card-bg);
 }
 
 .image-counter span.total {
@@ -498,15 +529,15 @@ body.snap-mode .image-card {
 }
 
 @media (max-width: 800px) {
+  body {
+    padding-top: 110px;
+  }
+
   header {
     height: auto;
     min-height: 64px;
     flex-wrap: wrap;
     padding: 10px 1rem;
-  }
-
-  body.sticky-header-active {
-    padding-top: 110px;
   }
 
   .header-left {

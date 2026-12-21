@@ -16,7 +16,15 @@
     <div class="header-left">
       <div class="dir-name" title="{{ dir_path }}">{{ dir_path }}</div>
       <div class="image-counter">
-        <span id="current-index">1</span>
+        <input
+          type="number"
+          id="current-index"
+          min="1"
+          max="{{ images.len() }}"
+          value="1"
+          aria-label="Go to page number"
+          title="Type page number and press Enter"
+        />
         <span class="total">/ {{ images.len() }}</span>
       </div>
     </div>

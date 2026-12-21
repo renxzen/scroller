@@ -51,6 +51,86 @@ document.addEventListener("DOMContentLoaded", () => {
   const header = document.querySelector("header");
   const cards = document.querySelectorAll(".image-card");
 
+  // Size page input to comfortably fit the total page count
+  const digits = Math.max(2, String(cards.length).length);
+  currentIndexDisplay.style.width = `${digits + 1.5}ch`;
+
+  let isHeaderHovered = false;
+  let isHeaderFocused = false;
+  let isPointerNearTop = false;
+
+  function updateHeaderVisibility() {
+    const stickyOn = document.body.classList.contains("sticky-header-active");
+    const atTop = window.scrollY < (header ? header.offsetHeight : 64);
+    const shouldShow =
+      stickyOn || atTop || isPointerNearTop || isHeaderHovered || isHeaderFocused;
+    if (header) {
+      header.classList.toggle("auto-hidden", !shouldShow);
+    }
+  }
+
+  if (header) {
+    header.addEventListener("mouseenter", () => {
+      isHeaderHovered = true;
+      updateHeaderVisibility();
+    });
+    header.addEventListener("mouseleave", () => {
+      isHeaderHovered = false;
+      updateHeaderVisibility();
+    });
+    header.addEventListener("focusin", () => {
+      isHeaderFocused = true;
+      updateHeaderVisibility();
+    });
+    header.addEventListener("focusout", () => {
+      // Wait a tick so moving focus between controls inside header doesn't flicker.
+      setTimeout(() => {
+        isHeaderFocused = header.contains(document.activeElement);
+        updateHeaderVisibility();
+      }, 0);
+    });
+  }
+
+  document.addEventListener("mousemove", (e) => {
+    const threshold = isPointerNearTop
+      ? (header ? header.offsetHeight : 64) + 24
+      : 24;
+    const nearTop = e.clientY <= threshold;
+    if (nearTop !== isPointerNearTop) {
+      isPointerNearTop = nearTop;
+      updateHeaderVisibility();
+    }
+  });
+
+  // Page number jump input
+  currentIndexDisplay.addEventListener("focus", () => {
+    currentIndexDisplay.select();
+  });
+
+  currentIndexDisplay.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      const parsed = parseInt(currentIndexDisplay.value, 10);
+      if (!Number.isNaN(parsed) && cards.length > 0) {
+        const clamped = Math.min(Math.max(1, parsed), cards.length);
+        scrollToImage(clamped - 1);
+      } else {
+        currentIndexDisplay.value = activeIndex + 1;
+      }
+      currentIndexDisplay.blur();
+    } else if (e.key === "Escape") {
+      e.preventDefault();
+      currentIndexDisplay.value = activeIndex + 1;
+      currentIndexDisplay.blur();
+    }
+  });
+
+  currentIndexDisplay.addEventListener("blur", () => {
+    currentIndexDisplay.value = activeIndex + 1;
+  });
+
+  updateHeaderVisibility();
+
   function getViewportTop() {
     if (document.body.classList.contains("sticky-header-active") && header) {
       return header.getBoundingClientRect().bottom;
@@ -141,6 +221,7 @@ document.addEventListener("DOMContentLoaded", () => {
       document.body.classList.remove("sticky-header-active");
       localStorage.setItem("scroller-sticky", "false");
     }
+    updateHeaderVisibility();
   });
 
   // Theme
@@ -233,7 +314,9 @@ document.addEventListener("DOMContentLoaded", () => {
         card.classList.remove("active");
       }
     });
-    currentIndexDisplay.textContent = index + 1;
+    if (document.activeElement !== currentIndexDisplay) {
+      currentIndexDisplay.value = index + 1;
+    }
     const filename = images[index];
     activeFilenameDisplay.textContent = filename;
   }
@@ -247,10 +330,14 @@ document.addEventListener("DOMContentLoaded", () => {
       document.documentElement.clientHeight;
     const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
     progressBar.style.width = scrolled + "%";
+    updateHeaderVisibility();
   });
 
   // Keyboard
   document.addEventListener("keydown", (e) => {
+    if (e.target === currentIndexDisplay) {
+      return;
+    }
     if (e.key === "ArrowDown" || e.key === "j" || e.key === "J") {
       e.preventDefault();
       scrollToImage(activeIndex + 1);
