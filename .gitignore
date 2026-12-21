@@ -1,1 +1,3 @@
-/target
+/scroller
+/.scroller_view.html
+*.o
